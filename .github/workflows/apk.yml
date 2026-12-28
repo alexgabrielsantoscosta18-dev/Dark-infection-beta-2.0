@@ -1,0 +1,50 @@
+name: Gerar APK
+on:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Instalar ferramentas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip unzip autoconf automake libtool libtool-bin pkg-config zlib1g-dev libncurses5-dev cmake libffi-dev libssl-dev
+          pip install buildozer==1.5.0 cython==0.29.36 setuptools
+      - name: Configurar
+        run: |
+          cat > buildozer.spec <<'SPEC'
+          [app]
+          title = Dark Infection
+          package.name = darkinfection
+          package.domain = org.darkinfection
+          source.dir = .
+          source.include_exts = py
+          version = 7.0
+          requirements = python3,pygame
+          orientation = landscape
+          fullscreen = 1
+          android.api = 33
+          android.minapi = 24
+          android.ndk = 25b
+          android.archs = arm64-v8a, armeabi-v7a
+          android.accept_sdk_license = True
+          p4a.branch = v2024.01.21
+
+          [buildozer]
+          log_level = 2
+          SPEC
+      - name: Compilar
+        run: buildozer -v android debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dark-infection-apk
+          path: bin/*.apk
